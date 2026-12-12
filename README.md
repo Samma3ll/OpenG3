@@ -88,7 +88,7 @@ items you pick.
 <td width="33%" valign="top">
 <img src="docs/media/icons/mirroring.svg" width="40" alt=""><br>
 <b>PC Mirroring</b><br>
-Any PC window, full screen in the goggles at up to 100 img/s — the goggles' screen switches to 60 or 100 Hz to
+Any PC window, full screen in the goggles at up to 100 fps — the goggles' screen switches to 60 or 100 Hz to
 match your PC's, encoded on your graphics card and played by the goggles' own video chain. Made for simulators.
 </td>
 <td width="33%" valign="top">
