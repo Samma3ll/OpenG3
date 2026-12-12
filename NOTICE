@@ -68,6 +68,19 @@ toolya (session-only SELinux switch — reverse-engineered facts)
   - License: toolya is AGPL-3.0 (same license as OpenG3).
   - Reference: public DJI Goggles 3 research by toolya.
 
+AnalG3N / OpenDJI (fork-only experimental optional analog module ABI & guards)
+  - Role: the SHM3 shared-memory layout (`sdr_shm3.h`), 250 ms post-close input
+    suppression cooldown (`input-guard`), `analog.status`/`analog.cmd` conventions,
+    and `odji_mod_t` descriptor ABI (`mods/api.h`) referenced and adapted in
+    `goggles/mods/analog/` derive from AnalG3N (fork of OpenDJI).
+  - Provenance: https://codeberg.org/yi5/AnalG3N
+    (pinned commit a6c86166d28973ad95a734866a540ecffa6721be), forked from
+    https://github.com/LAP87/OpenDJI.
+  - License: AnalG3N is GPL-3.0-or-later (compatible with AGPL-3.0-or-later under
+    GPLv3 Section 13); its `mods/` framework and `mods/api.h` carry the MIT
+    License, Copyright (c) 2026 LAP87 / OpenDJI contributors (compatible with
+    AGPL-3.0-or-later).
+
 ================================================================================
 Trademarks
 ================================================================================
