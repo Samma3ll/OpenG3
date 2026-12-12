@@ -189,6 +189,26 @@ int openg3_analog_gate_status(void) {
     return (int)g_gate;
 }
 
+int openg3_mod_register(void *(*loader_dlsym)(void *, const char *));
+
+/* Re-evaluate opt-in / kill-switch / firmware gate live (called by mod_control
+ * when the user toggles Settings > Mods > Analog or from the companion app). */
+__attribute__((visibility("default")))
+int openg3_analog_sync(void) {
+    g_gate = evaluate_runtime_gate();
+    g_arb.policy_ok = (g_gate == OG_ANALOG_GATE_OK);
+    if (!g_arb.policy_ok) {
+        openg3_analog_teardown();
+        analog_log("sync: analog disabled/reverted to digital");
+        return (int)g_gate;
+    }
+    if (!g_registered) {
+        openg3_mod_register(g_dlsym);
+    }
+    analog_log("sync: analog enabled (G3 01.00.1600 verified)");
+    return (int)g_gate;
+}
+
 /* ── OpenG3 loader entry points ─────────────────────────────────────────── */
 
 __attribute__((visibility("default")))

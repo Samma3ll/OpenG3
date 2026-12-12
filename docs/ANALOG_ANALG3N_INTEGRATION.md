@@ -71,10 +71,19 @@ explicitly unsupported and unsafe.**
     `openg3_analog_teardown`, and zero-overhead pass-through interposers for
     `duss_hal_display_push_frame` (never suppresses frames), `EwBspKeyEventProcess`, and
     `EwBspTouchEventProcess`.
-- [`goggles/build.sh`](../goggles/build.sh):
-  - Opt-in NDK build step gated behind `OPENG3_ENABLE_ANALOG=1` (default OFF).
+- [`goggles/mods/control/mod.c`](../goggles/mods/control/mod.c):
+  - Adds an `"Analog (Exp)"` (`Off` / `On`) row (`ID_ANALOG 0x7B14`) to the goggles' native
+    `Settings > Mods` page backed by `/data/openg3/analog_enable`, calling `openg3_analog_sync()`
+    live on change and on companion-app command `'a'` via `/tmp/openg3_vst_cmd`.
+- [`desktop/openg3/build.rs`](../desktop/openg3/build.rs), [`desktop/openg3/src/install.rs`](../desktop/openg3/src/install.rs), [`desktop/openg3-core/src/mods.rs`](../desktop/openg3-core/src/mods.rs), [`desktop/openg3-core/src/ui.rs`](../desktop/openg3-core/src/ui.rs):
+  - Embeds and deploys `mod_analog.so` in both session and persistent installs (default OFF at
+    runtime), and exposes an `"Analog (Experimental)"` (`Off` / `On`) toggle under **Features**
+    in the companion app UI.
+- [`goggles/build.sh`](../goggles/build.sh) & [`goggles/scripts/openg3_inject.sh`](../goggles/scripts/openg3_inject.sh):
+  - Builds `mod_analog.so` alongside the other goggles mods so `scripts/build-release.sh` produces
+    a complete self-contained installer package; runtime remains default OFF until opted in.
 - [`test_analog.c`](../goggles/mods/analog/test_analog.c) / [`test_host.sh`](../goggles/mods/analog/test_host.sh):
-  - Host C unit tests + `dlopen` shared-library lifecycle tests.
+  - Host C unit tests + `dlopen` shared-library lifecycle & live-sync tests.
 
 ## Supported vs. Unsupported / Deferred Paths
 
@@ -95,8 +104,10 @@ explicitly unsupported and unsafe.**
    Not bundled here. That backend touches the Sparrow2 radio die (volatile RAM hook, RX-only,
    hard-blocking `TXDFE`), which sits outside upstream OpenG3's display-only scope and requires
    separate ARM Cortex-M7 + Android NDK toolchains and bench RF validation.
-3. **Desktop installer (`desktop/`) & NDK build:** Not modified or built on this host because
-   `cargo`/`rustc` and Android NDK r27c are not installed in this environment.
+3. **NDK & Rust release build verification:** `desktop/` and `goggles/` are wired end-to-end for
+   `scripts/build-release.sh`, but `cargo`/`rustc` and Android NDK r27c are not installed on this
+   host, so `sh scripts/check.sh` and `NDK=... sh scripts/build-release.sh` must be run on a build
+   machine with Rust + Android NDK r27c+ to produce `openg3.exe` / `mod_analog.so`.
 4. **Hardware validation:** Zero ADB commands or on-device tests have been run.
 
 ## Teardown, Recovery & Coexistence Risks
@@ -116,8 +127,9 @@ explicitly unsupported and unsafe.**
 All items below are **unexecuted** and gated on manual user review, NDK build availability, and
 user-owned hardware:
 
-- [ ] Confirm Android NDK r27c+ is installed and build with
-      `OPENG3_ENABLE_ANALOG=1 NDK=/path/to/android-ndk-r27c sh goggles/build.sh`.
+- [ ] Confirm Android NDK r27c+ and Rust (`aarch64-unknown-linux-musl`) are installed, run
+      `NDK=/path/to/android-ndk-r27c sh scripts/check.sh`, and build the release package with
+      `NDK=/path/to/android-ndk-r27c sh scripts/build-release.sh`.
 - [ ] Confirm `aarch64` ELF symbol visibility (`readelf -Ws --dyn-syms goggles/build/mod_analog.so`)
       and absence of unexpected constructors.
 - [ ] Confirm goggles are stock DJI Goggles 3 (`e3t_zv902`) on exact firmware `01.00.1600`

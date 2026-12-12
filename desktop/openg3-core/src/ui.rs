@@ -793,6 +793,9 @@ pub fn mod_settings_ui(ui: &mut egui::Ui, s: &mut mods::Settings, thumbs: &Wallp
     ui.add_space(8.0);
     pick(Which::Otg, choice_row(ui, "USB-C PC mode", "otg", mods::OTG, cur(Which::Otg)));
     note(ui, "Off, the goggles are not seen over USB-C while they are on. On forces OTG mode so one USB-C ↔ USB-C cable gives both data and charging — for long sessions. A USB-C-to-USB-A cable does not charge the goggles.");
+    ui.add_space(8.0);
+    pick(Which::Analog, choice_row(ui, "Analog (Experimental)", "analog", mods::ANALOG, cur(Which::Analog)));
+    note(ui, "Fork-only experimental RX-only AnalG3N module for Goggles 3 firmware 01.00.1600. Off by default and fails closed on any other firmware. Also appears in the goggles' Settings > Mods menu.");
 
     if let Some((w, v)) = &changed {
         s.set(*w, v);

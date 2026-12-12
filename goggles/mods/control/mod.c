@@ -113,6 +113,7 @@ static const unsigned long *g_vmt_selds; /* __vmt_MxBindableMenuItemSelectorData
 
 static const char F_NOSTUDIO[] = "/data/openg3/no_studio";
 static const char F_OTG[]     = "/data/openg3/otg_pc";
+static const char F_ANALOG[]  = "/data/openg3/analog_enable";
 static const char F_BG[]     = "/data/local/tmp/openg3_background";
 static const char BG_IMAGE[] = "/vendor/custom/extern_bitmap/background_disconnect.jpg";
 static const char VST_CMD[]  = "/tmp/openg3_vst_cmd";
@@ -186,9 +187,9 @@ static char read_byte(const char *p) {
  * The look choices are independent: none overrides another (an OSD theme does
  * not bring its font). */
 enum { S_BG, S_MENU, S_FONT, S_FONTCOLOR, S_CURVE, S_OSD, S_OSDFONT, S_OSDCOLOR, S_OSDMIRE, S_OVERLAY, S_STUDIO,
-       S_OTG, S_COUNT };
+       S_OTG, S_ANALOG, S_COUNT };
 static const unsigned char S_PAGE[S_COUNT] = {
-    P_LOOK, P_MENU, P_MENU, P_MENU, P_OSD, P_OSD, P_OSD, P_OSD, P_OSD, P_MODS, P_MODS, P_MODS,
+    P_LOOK, P_MENU, P_MENU, P_MENU, P_OSD, P_OSD, P_OSD, P_OSD, P_OSD, P_MODS, P_MODS, P_MODS, P_MODS,
 };
 #define ID_FONT      0x7B04
 #define ID_MENU      0x7B05
@@ -201,16 +202,17 @@ static const unsigned char S_PAGE[S_COUNT] = {
 #define ID_OTG       0x7B0E
 #define ID_CURVE     0x7B0F
 #define ID_OSDMIRE   0x7B12
+#define ID_ANALOG    0x7B14
 static const int S_ID[S_COUNT] = {
     ID_BG, ID_MENU, ID_FONT, ID_FONTCOLOR, ID_CURVE, ID_OSD, ID_OSDFONT, ID_OSDCOLOR, ID_OSDMIRE,
-    ID_OVERLAY, ID_STUDIO, ID_OTG,
+    ID_OVERLAY, ID_STUDIO, ID_OTG, ID_ANALOG,
 };
 
 static const char *const S_TITLE[S_COUNT] = {
     "Wallpaper",
     "Theme", "Font", "Font colour",
     "Curved OSD", "Theme", "Font", "Font colour", "Crosshair colour",
-    "Overlay", "Studio output", "USB-C PC mode",
+    "Overlay", "Studio output", "USB-C PC mode", "Analog (Exp)",
 };
 
 /* Libraries filled by the OpenG3 app (install step) and the current choice of
@@ -224,7 +226,7 @@ static const char *const SEL_FILE[S_COUNT] = {
     "/data/openg3/sel/menu", "/data/openg3/sel/font", "/data/openg3/sel/fontcolor",
     "/data/openg3/sel/osdcurve", "/data/openg3/sel/osd", "/data/openg3/sel/osdfont", "/data/openg3/sel/osdcolor",
     "/data/openg3/sel/osdmirecolor",
-    "/data/openg3/sel/overlay", 0, 0,
+    "/data/openg3/sel/overlay", 0, 0, 0,
 };
 
 /* Text colours for the menu / OSD text rows: the same list the OpenG3 app
@@ -385,6 +387,10 @@ static void refresh_opts(int s) {
         opt_add(s, "", "Off");
         opt_add(s, "on", "On");
         break;
+    case S_ANALOG:
+        opt_add(s, "", "Off");
+        opt_add(s, "on", "On");
+        break;
     }
 }
 
@@ -392,6 +398,7 @@ static int setting_get(int s) {
     switch (s) {
     case S_STUDIO:  return exists(F_NOSTUDIO);
     case S_OTG:    return exists(F_OTG);
+    case S_ANALOG: return exists(F_ANALOG);
     case S_BG:     return exists(F_BG) && exists(BG_IMAGE);
     }
     char cur[48];
@@ -599,6 +606,14 @@ static theme_reload_fn theme_reload(void) {
 static theme_reload_fn wallpaper_reload(void) {
     return g_dlsym ? (theme_reload_fn)g_dlsym(RTLD_DEFAULT, "openg3_theme_request_wallpaper") : 0;
 }
+typedef int (*analog_sync_fn)(void);
+static void analog_sync_live(void) {
+    analog_sync_fn fn = g_dlsym ? (analog_sync_fn)g_dlsym(RTLD_DEFAULT, "openg3_analog_sync") : 0;
+    if (fn) {
+        int gate = fn();
+        OGLOG_INT("analog sync gate: ", gate);
+    }
+}
 
 static void setting_set(int s, int v) {
     if (v < 0 || v >= g_opt_n[s] || setting_get(s) == v) return;
@@ -618,6 +633,10 @@ static void setting_set(int s, int v) {
         break;
     case S_OTG:
         otg_set(v);
+        break;
+    case S_ANALOG:
+        set_flag(F_ANALOG, v);
+        analog_sync_live();
         break;
     case S_BG:
         if (v && !exists(BG_IMAGE)) {
@@ -1110,10 +1129,13 @@ static void *worker(void *arg) {
             char c = read_byte(VST_CMD);
             /* consume the command: an empty file means "no command" */
             if (c == '1' || c == '0' || c == '2' || c == '3' || c == 'f' || c == 'w' ||
-                c == 's' || c == 'x' || c == 'u' || c == 'n') {
+                c == 's' || c == 'x' || c == 'u' || c == 'n' || c == 'a') {
                 int fd = (int)sys_openat(AT_FDCWD, VST_CMD, O_WRONLY | O_TRUNC, 0);
                 if (fd >= 0) sys_close(fd);
-                if (c == 'u' || c == 'n') {
+                if (c == 'a') {
+                    /* the PC app toggled Analog (Experimental): sync mod_analog live */
+                    analog_sync_live();
+                } else if (c == 'u' || c == 'n') {
                     /* the "USB-C PC mode" row from the PC: 'u' On, 'n' Off */
                     otg_set(c == 'u');
                 } else if (c == 'f' || c == 'w') {

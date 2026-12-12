@@ -347,9 +347,10 @@ static void test_mod_so_lifecycle(const char *so_path) {
     mod_fn  mod_register = (mod_fn)dlsym(h, "openg3_mod_register");
     int_fn  get_mode     = (int_fn)dlsym(h, "openg3_analog_current_mode");
     int_fn  get_gate     = (int_fn)dlsym(h, "openg3_analog_gate_status");
+    int_fn  sync_fn      = (int_fn)dlsym(h, "openg3_analog_sync");
     void_fn teardown     = (void_fn)dlsym(h, "openg3_analog_teardown");
 
-    assert(mod_init && mod_register && get_mode && get_gate && teardown);
+    assert(mod_init && mod_register && get_mode && get_gate && sync_fn && teardown);
 
     /* Case A: Wrong firmware -> fail-closed, registers nothing */
     setenv("OPENG3_TEST_PRODUCT", "e3t_zv902", 1);
@@ -385,9 +386,19 @@ static void test_mod_so_lifecycle(const char *so_path) {
     assert(strcmp(g_loader_menu_entry->id, "analog") == 0);
     assert(g_loader_menu_entry->on_action != NULL);
 
-    /* Trigger menu action -> enters TRIAL; teardown -> reverts to DIGITAL */
+    /* Trigger menu action -> enters TRIAL; live sync with enable=0 reverts to DIGITAL */
     g_loader_menu_entry->on_action();
     assert(get_mode() == OG_ANALOG_MODE_TRIAL);
+    setenv("OPENG3_TEST_ENABLE", "0", 1);
+    assert(sync_fn() == OG_ANALOG_GATE_OPT_IN_OFF);
+    assert(get_gate() == OG_ANALOG_GATE_OPT_IN_OFF);
+    assert(get_mode() == OG_ANALOG_MODE_DIGITAL);
+
+    /* Re-enable live via sync -> gate OK again, stays safe DIGITAL until entered */
+    setenv("OPENG3_TEST_ENABLE", "1", 1);
+    assert(sync_fn() == OG_ANALOG_GATE_OK);
+    assert(get_gate() == OG_ANALOG_GATE_OK);
+    assert(get_mode() == OG_ANALOG_MODE_DIGITAL);
     teardown();
     assert(get_mode() == OG_ANALOG_MODE_DIGITAL);
 

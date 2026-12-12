@@ -49,6 +49,7 @@ pub const COLOURS: &[Opt] = &[
 ];
 pub const OVERLAY: &[Opt] = &[("", "Off"), ("camera", "Camera"), ("pc", "PC mirroring")];
 pub const OTG: &[Opt] = &[("", "Off"), ("on", "On")];
+pub const ANALOG: &[Opt] = &[("", "Off"), ("on", "On")];
 
 /// The goggles' font library (filled by the installer): a font choice is the
 /// name of a file in it.
@@ -72,11 +73,12 @@ pub enum Which {
     OsdMire,
     Overlay,
     Otg,
+    Analog,
 }
 
 impl Which {
     /// Every setting, in display order (its index is its slot in [`Settings`]).
-    pub const ALL: [Which; 11] = [
+    pub const ALL: [Which; 12] = [
         Which::Wallpaper,
         Which::MenuTheme,
         Which::MenuFont,
@@ -88,6 +90,7 @@ impl Which {
         Which::OsdMire,
         Which::Overlay,
         Which::Otg,
+        Which::Analog,
     ];
 
     /// The file holding the choice on the goggles.
@@ -104,6 +107,7 @@ impl Which {
             Which::OsdMire => "/data/openg3/sel/osdmirecolor",
             Which::Overlay => "/data/openg3/sel/overlay",
             Which::Otg => "/data/openg3/otg_pc",
+            Which::Analog => "/data/openg3/analog_enable",
         }
     }
 
@@ -112,6 +116,7 @@ impl Which {
         match self {
             Which::Wallpaper => Some(WALLPAPER[1].0),
             Which::Otg => Some(OTG[1].0),
+            Which::Analog => Some(ANALOG[1].0),
             _ => None,
         }
     }
@@ -121,6 +126,7 @@ impl Which {
     fn reload(self) -> Option<char> {
         match self {
             Which::Wallpaper => Some('w'),
+            Which::Analog => Some('a'),
             Which::Overlay | Which::Otg => None,
             _ => Some('f'),
         }
@@ -228,7 +234,7 @@ mod tests {
 
     #[test]
     fn parses_choices_flags_and_fonts() {
-        let out = "0=1\n1=theme3\n2=Orbitron.ttf\n3=FF9500\n4=2\n5=\n6=\n7=\n9=pc\n\
+        let out = "0=1\n1=theme3\n2=Orbitron.ttf\n3=FF9500\n4=2\n5=\n6=\n7=\n9=pc\n11=1\n\
                    font=RussoOne.ttf\nfont=Audiowide.ttf\nfont=notes.txt\nfont=*\nfont=bad'name.ttf\n";
         let s = Settings::parse(out);
         assert_eq!(s.get(Which::Wallpaper), "custom");
@@ -239,6 +245,7 @@ mod tests {
         assert_eq!(s.get(Which::OsdTheme), "");
         assert_eq!(s.get(Which::Overlay), "pc", "overlay is a choice, not a flag");
         assert_eq!(s.get(Which::Otg), "", "absent flag = off");
+        assert_eq!(s.get(Which::Analog), "on", "present flag = on");
         assert_eq!(
             s.fonts,
             [("Audiowide.ttf".to_string(), "Audiowide".to_string()), ("RussoOne.ttf".into(), "RussoOne".into())],
