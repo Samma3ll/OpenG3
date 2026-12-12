@@ -46,7 +46,7 @@ build_preload() {
         return
     fi
     p=/data/local/tmp/openg3_loader.so
-    for m in mod_control mod_theme openg3_bitmap; do
+    for m in mod_control mod_theme openg3_bitmap mod_analog; do
         [ -f "/data/local/tmp/$m.so" ] && p="$p:/data/local/tmp/$m.so"
     done
     echo "$p"

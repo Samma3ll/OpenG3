@@ -76,6 +76,12 @@ static MOD_FILES: &[DevFile] = &[
         mode: "644",
     },
     DevFile {
+        name: "mod_analog.so",
+        data: include_bytes!(concat!(env!("OUT_DIR"), "/mod_analog.so")),
+        dest: "/data/local/tmp/mod_analog.so",
+        mode: "644",
+    },
+    DevFile {
         name: "openg3_inject.sh",
         data: include_bytes!(concat!(env!("OUT_DIR"), "/openg3_inject.sh")),
         dest: "/data/local/tmp/openg3_inject.sh",
@@ -87,7 +93,7 @@ static MOD_FILES: &[DevFile] = &[
 /// hook has no init/register handshake — the loader skips it — but must be in
 /// the preload to interpose the UI's `open`/`openat` for the custom wallpaper.
 pub const MOD_PRELOAD: &str = "/data/local/tmp/openg3_loader.so:/data/local/tmp/mod_control.so:\
-     /data/local/tmp/mod_theme.so:/data/local/tmp/openg3_bitmap.so";
+     /data/local/tmp/mod_theme.so:/data/local/tmp/openg3_bitmap.so:/data/local/tmp/mod_analog.so";
 
 /// The custom home-screen wallpaper and where the bitmap hook serves it from.
 /// DJI reads the background through /etc/extern_bitmap/; openg3_bitmap.so
@@ -308,9 +314,15 @@ const VENDOR_DIR: &str = "/vendor/openg3";
 /// The persistent preload: the mods live under /vendor/openg3 so `dji_services`
 /// may map them under enforcing (unlike /data/local/tmp).
 const PERSIST_PRELOAD: &str = "/vendor/openg3/openg3_loader.so:/vendor/openg3/mod_control.so:\
-     /vendor/openg3/mod_theme.so:/vendor/openg3/openg3_bitmap.so";
+     /vendor/openg3/mod_theme.so:/vendor/openg3/openg3_bitmap.so:/vendor/openg3/mod_analog.so";
 /// The interface libraries copied into /vendor/openg3 for the boot launcher.
-const PERSIST_LIBS: &[&str] = &["openg3_loader.so", "mod_control.so", "mod_theme.so", "openg3_bitmap.so"];
+const PERSIST_LIBS: &[&str] = &[
+    "openg3_loader.so",
+    "mod_control.so",
+    "mod_theme.so",
+    "openg3_bitmap.so",
+    "mod_analog.so",
+];
 
 /// The boot launcher (openg3_boot.sh), embedded. The GPS-HAL constructor execs
 /// it at every boot (its path is baked into the stub, see [`BOOT_SH_DEST`]).

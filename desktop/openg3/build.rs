@@ -28,6 +28,7 @@ const ARTIFACTS: &[(&str, &str)] = &[
     ("mod_control.so", "goggles/build/mod_control.so"),
     ("mod_theme.so", "goggles/build/mod_theme.so"),
     ("openg3_bitmap.so", "goggles/build/openg3_bitmap.so"),
+    ("mod_analog.so", "goggles/build/mod_analog.so"),
     ("sim_receiver", "goggles/build/sim/sim_receiver"),
 ];
 

@@ -58,3 +58,12 @@ echo "built $OUT/openg3_tap.so"
 # DJI's display sink then calls instead of the HAL's (the panel's refresh).
 "$CLANG" --target=$TARGET -O2 -Wall -Wextra -Wl,--export-dynamic-symbol=duss_hal_display_timing_set -o "$OUT/sim/sim_receiver" mods/sim/receiver.c -ldl
 echo "built $OUT/sim/sim_receiver"
+
+# mod_analog (fork-only experimental, default OFF at runtime): RX-only analog
+# integration adapter/guards for Goggles 3 firmware 01.00.1600. Always built so
+# the desktop installer can embed it; stays dormant unless /data/openg3/analog_enable
+# is enabled in the companion app or Settings > Mods.
+"$CLANG" --target=$TARGET -shared -fPIC -O2 -Wall -Wextra -fvisibility=hidden -fuse-ld=lld \
+    -Wl,-soname,mod_analog.so -o "$OUT/mod_analog.so" \
+    mods/analog/mod.c mods/analog/analog_core.c mods/analog/odji_adapter.c -ldl
+echo "built $OUT/mod_analog.so (experimental, default OFF at runtime)"
